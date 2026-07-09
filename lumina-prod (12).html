@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUMINA PROD — Des vidéos qui arrêtent le scroll.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #17101f;
+    --bg-alt: #100a17;
+    --surface: #251a30;
+    --surface-2: #30223d;
+    --border: rgba(255,255,255,0.08);
+    --text: #f5f0f7;
+    --text-muted: #a89bb4;
+    --accent: #e1306c;
+    --accent-2: #f77737;
+    --accent-3: #833ab4;
+    --accent-soft: rgba(225,48,108,0.18);
+    --rec: #ef4444;
+    --radius: 14px;
+    --font-display: 'Montserrat', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background: var(--accent); color:#fff; }
+
+  a{ color:inherit; text-decoration:none; }
+
+  .container{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 32px;
+  }
+
+  section{ position:relative; }
+
+  h1,h2,h3{ font-family:var(--font-display); letter-spacing:-0.02em; }
+
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent-2);
+    outline-offset:3px;
+    border-radius:4px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; }
+  }
+
+  .grain{
+    pointer-events:none;
+    position:fixed;
+    inset:0;
+    z-index:999;
+    opacity:0.035;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode:overlay;
+  }
+
+  #fluidCanvas{
+    position:fixed;
+    inset:0;
+    width:100vw;
+    height:100vh;
+    z-index:-1;
+    display:block;
+    pointer-events:none;
+    background:var(--bg);
+  }
+
+  header.nav{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:100;
+    background:linear-gradient(to bottom, rgba(15,23,42,0.92), rgba(15,23,42,0));
+    backdrop-filter:blur(6px);
+    padding:22px 0 30px;
+    transition:padding .3s ease, background .3s ease;
+  }
+  header.nav.scrolled{
+    padding:14px 0;
+    background:rgba(11,18,32,0.85);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-inner{
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:1.15rem;
+    letter-spacing:0.04em;
+    display:flex; align-items:center; gap:10px;
+  }
+  .logo .dot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--rec);
+    box-shadow:0 0 10px var(--rec);
+    animation:blink 2s infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+  nav.links{ display:flex; gap:34px; font-size:0.88rem; color:var(--text-muted); }
+  nav.links a{ transition:color .2s ease; position:relative; }
+  nav.links a:hover{ color:var(--text); }
+  .nav-cta{
+    font-family:var(--font-mono);
+    font-size:0.75rem;
+    padding:9px 18px;
+    border:1px solid var(--accent);
+    border-radius:100px;
+    color:var(--accent-2);
+    transition:all .25s ease;
+  }
+  .nav-cta:hover{ background:var(--accent); color:#fff; box-shadow:0 0 22px var(--accent-soft); }
+
+  @media (max-width:820px){
+    nav.links{ display:none; }
+  }
+
+  .hero{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    position:relative;
+    padding-top:90px;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 20%, rgba(225,48,108,0.22), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 10% 80%, rgba(247,119,55,0.12), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 45% 100%, rgba(131,58,180,0.2), transparent 60%),
+      rgba(23,16,31,0.35);
+    overflow:hidden;
+  }
+
+  .hero::before, .hero::after{
+    content:"";
+    position:absolute; left:0; right:0;
+    height:52px;
+    background:#000;
+    z-index:2;
+  }
+  .hero::before{ top:0; }
+  .hero::after{ bottom:0; }
+
+  .hero-inner{
+    position:relative;
+    width:100%;
+    z-index:3;
+  }
+
+  .viewfinder{
+    position:relative;
+    max-width:920px;
+    margin:0 auto;
+    padding:90px 40px;
+    text-align:center;
+  }
+  .corner{
+    position:absolute;
+    width:34px; height:34px;
+    border-color:var(--accent-2);
+    opacity:0.8;
+  }
+  .corner.tl{ top:0; left:0; border-top:2px solid var(--accent-2); border-left:2px solid var(--accent-2); }
+  .corner.tr{ top:0; right:0; border-top:2px solid var(--accent-2); border-right:2px solid var(--accent-2); }
+  .corner.bl{ bottom:0; left:0; border-bottom:2px solid var(--accent-2); border-left:2px solid var(--accent-2); }
+  .corner.br{ bottom:0; right:0; border-bottom:2px solid var(--accent-2); border-right:2px solid var(--accent-2); }
+
+  .rec-badge{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--font-mono);
+    font-size:0.72rem;
+    letter-spacing:0.12em;
+    color:var(--text-muted);
+    border:1px solid var(--border);
+    padding:6px 14px;
+    border-radius:100px;
+    margin-bottom:28px;
+    background:rgba(255,255,255,0.02);
+  }
+  .rec-badge .rec-dot{ width:7px; height:7px; border-radius:50%; background:var(--rec); animation:blink 1.4s infinite; }
+  .timecode{ font-family:var(--font-mono); color:var(--accent-2); }
+
+  .hero h1{
+    font-size:clamp(2.4rem, 5.6vw, 4.4rem);
+    font-weight:800;
+    line-height:1.06;
+    margin-bottom:26px;
+    animation:riseIn .9s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .hero h1 .accent-word{
+    background:linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .hero p.sub{
+    font-size:1.08rem;
+    color:var(--text-muted);
+    max-width:620px;
+    margin:0 auto 40px;
+    animation:riseIn 1s .1s cubic-bezier(.2,.7,.2,1) both;
+  }
+
+  @keyframes riseIn{
+    from{ opacity:0; transform:translateY(18px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .btn-primary{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    background:linear-gradient(135deg, var(--accent-3), var(--accent), var(--accent-2));
+    color:#fff;
+    font-weight:600;
+    font-size:0.98rem;
+    padding:16px 30px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    box-shadow:0 8px 30px -8px rgba(225,48,108,0.55);
+    transition:transform .25s ease, box-shadow .25s ease, background .25s ease;
+    animation:riseIn 1.1s .2s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .btn-primary:hover{
+    transform:translateY(-2px);
+    background:linear-gradient(135deg, var(--accent-3), var(--accent-2), var(--accent-2));
+    box-shadow:0 12px 36px -6px rgba(225,48,108,0.7);
+  }
+  .btn-primary svg{ transition:transform .25s ease; }
+  .btn-primary:hover svg{ transform:translateX(3px); }
+
+  .hero-scan{
+    margin-top:56px;
+    display:flex; justify-content:center;
+    font-family:var(--font-body);
+    font-size:0.92rem;
+    color:var(--text-muted);
+    flex-wrap:wrap;
+    text-align:center;
+  }
+  .hero-scan span{ max-width:480px; }
+  .hero-scan span strong{ color:var(--text); font-weight:600; }
+
+  .hero-logo{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    margin-bottom:38px;
+    animation:riseIn .8s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .hero-logo-mark{
+    width:56px; height:56px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(145deg, var(--accent-3), var(--accent), var(--accent-2));
+    color:#fff;
+    box-shadow:0 10px 30px -6px rgba(225,48,108,0.55);
+  }
+  .hero-logo-word{
+    font-family:var(--font-display);
+    font-weight:800;
+    font-size:1.6rem;
+    letter-spacing:0.06em;
+  }
+  .hero-logo-word span{ color:var(--accent-2); }
+
+  .section{ padding:120px 0; }
+  .section-tag{
+    font-family:var(--font-mono);
+    font-size:0.75rem;
+    letter-spacing:0.15em;
+    text-transform:uppercase;
+    color:var(--accent-2);
+    margin-bottom:16px;
+    display:block;
+  }
+  .section-title{
+    font-size:clamp(1.8rem, 3.4vw, 2.6rem);
+    font-weight:800;
+    margin-bottom:18px;
+    max-width:640px;
+  }
+  .section-desc{
+    color:var(--text-muted);
+    max-width:560px;
+    font-size:1rem;
+    margin-bottom:56px;
+  }
+
+  .portfolio-grid{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:18px;
+  }
+  .card{
+    position:relative;
+    border-radius:var(--radius);
+    overflow:hidden;
+    border:1px solid var(--border);
+    background:var(--surface);
+    cursor:pointer;
+    transition:transform .4s cubic-bezier(.2,.7,.2,1), border-color .3s ease;
+  }
+  .card.vertical{ grid-column:span 1; aspect-ratio:9/16; }
+  .card.horizontal{ grid-column:span 1; aspect-ratio:16/9; align-self:center; }
+  .card:nth-child(4), .card:nth-child(5){ grid-column:span 1; }
+
+  .portfolio-grid{ grid-template-areas:
+    "a b c d d"
+    "a b c e e";
+  }
+  .card:nth-child(1){ grid-area:a; }
+  .card:nth-child(2){ grid-area:b; }
+  .card:nth-child(3){ grid-area:c; }
+  .card:nth-child(4){ grid-area:d; }
+  .card:nth-child(5){ grid-area:e; }
+  .card.horizontal{ aspect-ratio:auto; height:100%; }
+
+  .card-visual{
+    position:absolute; inset:0;
+    background:
+      linear-gradient(160deg, var(--surface-2), var(--bg-alt));
+    display:flex; align-items:center; justify-content:center;
+  }
+  .card-visual::after{
+    content:"";
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(115deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 8px);
+  }
+  .card-visual .play-ring{
+    width:52px; height:52px;
+    border-radius:50%;
+    border:1.5px solid rgba(255,255,255,0.35);
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .35s ease, border-color .35s ease;
+  }
+  .card-visual .play-ring svg{ margin-left:3px; }
+  .card:hover .play-ring{ transform:scale(1.12); border-color:var(--accent-2); }
+
+  .card-watermark{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%) rotate(-28deg);
+    font-family:var(--font-mono);
+    font-size:0.68rem;
+    letter-spacing:0.25em;
+    color:rgba(255,255,255,0.09);
+    white-space:nowrap;
+    pointer-events:none;
+    user-select:none;
+  }
+
+  .card-format{
+    position:absolute; top:12px; left:12px;
+    font-family:var(--font-mono);
+    font-size:0.62rem;
+    color:var(--text-muted);
+    background:rgba(0,0,0,0.4);
+    padding:3px 8px;
+    border-radius:5px;
+    border:1px solid var(--border);
+  }
+
+  .card-info{
+    position:absolute; left:0; right:0; bottom:0;
+    padding:18px;
+    background:linear-gradient(to top, rgba(0,0,0,0.85), transparent);
+    transform:translateY(10px);
+    opacity:0;
+    transition:all .35s ease;
+  }
+  .card:hover .card-info{ opacity:1; transform:translateY(0); }
+  .card:hover{ transform:translateY(-4px); border-color:rgba(247,119,55,0.4); }
+  .card-info .title{ font-family:var(--font-display); font-weight:700; font-size:0.95rem; margin-bottom:4px; }
+  .card-info .meta{ font-family:var(--font-mono); font-size:0.68rem; color:var(--accent-2); }
+
+  @media (max-width:900px){
+    .portfolio-grid{ grid-template-columns:1fr 1fr; grid-template-areas:
+      "a b"
+      "a b"
+      "c c"
+      "d e"; }
+    .card.horizontal{ aspect-ratio:16/9; }
+  }
+  @media (max-width:560px){
+    .portfolio-grid{ grid-template-columns:1fr; grid-template-areas:
+      "a" "b" "c" "d" "e"; }
+    .card.vertical{ aspect-ratio:9/13; }
+  }
+
+  .philosophy{
+    background:rgba(16,10,23,0.6);
+    backdrop-filter:blur(2px);
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    text-align:center;
+  }
+  .phil-centered{
+    max-width:660px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .avatar-placeholder{
+    width:168px; height:168px;
+    border-radius:50%;
+    border:1px solid rgba(225,48,108,0.3);
+    background:
+      radial-gradient(circle at 32% 28%, rgba(225,48,108,0.28), transparent 60%),
+      var(--surface);
+    box-shadow:0 0 0 1px rgba(255,255,255,0.03), 0 20px 50px -18px rgba(225,48,108,0.35);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:14px;
+    margin-bottom:36px;
+  }
+  .avatar-placeholder span{
+    font-family:var(--font-mono);
+    font-size:0.7rem;
+    letter-spacing:0.03em;
+    color:var(--text-muted);
+    line-height:1.5;
+  }
+  .phil-centered .section-tag{ margin-bottom:6px; }
+  .phil-centered .section-title{ max-width:100%; margin-left:auto; margin-right:auto; }
+  .phil-centered p{
+    color:var(--text-muted);
+    font-size:1.05rem;
+    line-height:1.75;
+    margin-top:10px;
+  }
+  .phil-centered p strong{ color:var(--text); }
+  .phil-centered p .note-eth{ color:var(--accent-2); font-weight:600; }
+
+  @media (max-width:600px){
+    .avatar-placeholder{ width:140px; height:140px; }
+  }
+
+  .simulator-wrap{
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:0;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:var(--surface);
+  }
+  .sim-left{ padding:52px 48px; }
+  .sim-right{
+    background:var(--bg-alt);
+    padding:52px 44px;
+    border-left:1px solid var(--border);
+    display:flex; flex-direction:column;
+  }
+
+  .sim-progress{
+    display:flex; gap:8px; margin-bottom:38px;
+  }
+  .sim-progress .seg{
+    flex:1; height:3px; background:var(--border); border-radius:2px; overflow:hidden;
+  }
+  .sim-progress .seg i{
+    display:block; height:100%; width:0%;
+    background:linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2));
+    transition:width .5s ease;
+  }
+  .sim-progress .seg.done i{ width:100%; }
+  .sim-progress .seg.active i{ width:55%; }
+
+  .step-label{ font-family:var(--font-mono); font-size:0.72rem; color:var(--accent-2); letter-spacing:0.1em; margin-bottom:10px; }
+  .step-question{ font-size:1.4rem; font-weight:700; font-family:var(--font-display); margin-bottom:28px; }
+
+  .step{ display:none; animation:fadeStep .45s ease both; }
+  .step.active{ display:block; }
+  @keyframes fadeStep{ from{opacity:0; transform:translateX(10px);} to{opacity:1; transform:translateX(0);} }
+
+  .opt-grid{ display:flex; flex-direction:column; gap:12px; }
+  .opt{
+    display:flex; align-items:center; justify-content:space-between;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    padding:16px 20px;
+    border-radius:10px;
+    cursor:pointer;
+    transition:all .2s ease;
+    text-align:left;
+    width:100%;
+    color:var(--text);
+    font-family:var(--font-body);
+    font-size:0.96rem;
+  }
+  .opt:hover{ border-color:var(--accent-2); background:rgba(247,119,55,0.07); }
+  .opt.selected{ border-color:var(--accent); background:var(--accent-soft); }
+  .opt .opt-price{ font-family:var(--font-mono); font-size:0.78rem; color:var(--text-muted); }
+  .opt.selected .opt-price{ color:var(--accent-2); }
+
+  .sim-nav{ display:flex; gap:12px; margin-top:32px; }
+  .btn-ghost, .btn-solid{
+    padding:12px 22px;
+    border-radius:9px;
+    font-size:0.9rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+  .btn-ghost{ background:transparent; border:1px solid var(--border); color:var(--text-muted); }
+  .btn-ghost:hover{ border-color:var(--text-muted); color:var(--text); }
+  .btn-ghost:disabled{ opacity:0.35; cursor:not-allowed; }
+  .btn-solid{ background:linear-gradient(135deg, var(--accent-3), var(--accent), var(--accent-2)); border:none; color:#fff; }
+  .btn-solid:hover{ background:linear-gradient(135deg, var(--accent-3), var(--accent-2), var(--accent-2)); }
+  .btn-solid:disabled{ opacity:0.35; cursor:not-allowed; background:linear-gradient(135deg, var(--accent-3), var(--accent), var(--accent-2)); }
+
+  .price-display{
+    text-align:center;
+    margin:auto 0 30px;
+  }
+  .price-eyebrow{ font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted); letter-spacing:0.1em; margin-bottom:10px; }
+  .price-value{
+    font-family:var(--font-display);
+    font-size:3.6rem;
+    font-weight:800;
+    background:linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2));
+  }
+  .price-range{ font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted); margin-top:10px; }
+  .price-reassure{ font-size:0.82rem; color:var(--accent-2); margin-top:16px; max-width:280px; margin-left:auto; margin-right:auto; line-height:1.5; }
+
+  .deposit-note{
+    font-size:0.82rem;
+    color:#ffb37a;
+    background:rgba(252,211,77,0.08);
+    border:1px solid rgba(252,211,77,0.25);
+    padding:14px 16px;
+    border-radius:10px;
+    line-height:1.5;
+  }
+
+  .contact-form{ display:none; flex-direction:column; gap:14px; }
+  .contact-form.active{ display:flex; animation:fadeStep .5s ease both; }
+  .contact-form label{ font-size:0.78rem; color:var(--text-muted); margin-bottom:6px; display:block; font-family:var(--font-mono); }
+  .contact-form input, .contact-form textarea{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:12px 14px;
+    color:var(--text);
+    font-family:var(--font-body);
+    font-size:0.92rem;
+    resize:vertical;
+  }
+  .contact-form input:focus, .contact-form textarea:focus{ border-color:var(--accent-2); }
+  .contact-form textarea{ min-height:90px; }
+  .contact-form input[aria-invalid="true"], .contact-form textarea[aria-invalid="true"]{ border-color:#fca5a5; }
+
+  /* Champ honeypot : invisible pour une personne, toujours présent dans le DOM pour les robots */
+  .hp-field{
+    position:absolute;
+    left:-9999px;
+    top:-9999px;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+  }
+
+  .field-error{
+    display:none;
+    font-size:0.76rem;
+    color:#fca5a5;
+    margin-top:6px;
+  }
+  .field-error.show{ display:block; }
+
+  .consent-row{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    font-size:0.8rem;
+    color:var(--text-muted);
+    line-height:1.5;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:14px;
+  }
+  .consent-row input[type="checkbox"]{
+    margin-top:3px;
+    width:16px;
+    height:16px;
+    flex-shrink:0;
+    accent-color:var(--accent-2);
+  }
+  .consent-row a{ color:var(--accent-2); text-decoration:underline; }
+
+  .skip-link{
+    position:absolute;
+    left:12px;
+    top:-60px;
+    background:var(--accent-2);
+    color:#17101f;
+    font-weight:700;
+    padding:10px 16px;
+    border-radius:8px;
+    z-index:2000;
+    transition:top .2s ease;
+  }
+  .skip-link:focus{ top:12px; }
+
+  .estimate-recap{
+    font-family:var(--font-mono);
+    font-size:0.78rem;
+    color:var(--accent-2);
+    background:var(--accent-soft);
+    border-radius:8px;
+    padding:10px 14px;
+  }
+
+  .form-error{
+    display:none;
+    font-size:0.82rem;
+    color:#fca5a5;
+    background:rgba(239,68,68,0.08);
+    border:1px solid rgba(239,68,68,0.3);
+    padding:12px 14px;
+    border-radius:9px;
+    line-height:1.5;
+  }
+  .form-error.show{ display:block; }
+
+  .btn-solid.is-loading{ opacity:0.7; cursor:wait; }
+
+  @media (max-width:900px){
+    .simulator-wrap{ grid-template-columns:1fr; }
+    .sim-right{ border-left:none; border-top:1px solid var(--border); }
+    .sim-left, .sim-right{ padding:36px 26px; }
+  }
+
+  footer{
+    background:rgba(16,10,23,0.72);
+    border-top:1px solid var(--border);
+    padding:70px 0 30px;
+  }
+  .footer-grid{
+    display:grid;
+    grid-template-columns:1.4fr 1fr 1fr;
+    gap:50px;
+    margin-bottom:50px;
+  }
+  .footer-brand .logo{ margin-bottom:16px; }
+  .footer-brand p{ color:var(--text-muted); font-size:0.9rem; max-width:320px; }
+  footer h4{ font-family:var(--font-mono); font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--accent-2); margin-bottom:16px; }
+  footer .legal-list{ list-style:none; color:var(--text-muted); font-size:0.86rem; display:flex; flex-direction:column; gap:8px; }
+  .rgpd-box{
+    font-size:0.78rem;
+    color:var(--text-muted);
+    border-top:1px solid var(--border);
+    padding-top:24px;
+    line-height:1.7;
+  }
+  .footer-bottom{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:24px;
+    font-size:0.76rem;
+    color:var(--text-muted);
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  @media (max-width:760px){
+    .footer-grid{ grid-template-columns:1fr; gap:32px; }
+  }
+
+  .toast{
+    position:fixed;
+    bottom:28px; left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--surface);
+    border:1px solid var(--accent-2);
+    color:var(--text);
+    padding:16px 24px;
+    border-radius:12px;
+    font-size:0.9rem;
+    display:flex; align-items:center; gap:12px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.5);
+    opacity:0;
+    pointer-events:none;
+    transition:all .4s cubic-bezier(.2,.7,.2,1);
+    z-index:1000;
+    max-width:90vw;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast .tick{ width:20px; height:20px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<canvas id="fluidCanvas" aria-hidden="true"></canvas>
+<div class="grain"></div>
+
+<a href="#main-content" class="skip-link">Aller au contenu principal</a>
+
+<header class="nav" id="siteNav">
+  <div class="container nav-inner">
+    <div class="logo"><span class="dot"></span>LUMINA PROD</div>
+    <nav class="links">
+      <a href="#portfolio">Projets</a>
+      <a href="#philosophie">Philosophie</a>
+      <a href="#simulateur">Devis</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a href="#simulateur" class="nav-cta">Estimer mon prix</a>
+  </div>
+</header>
+
+<main id="main-content">
+<section class="hero">
+  <div class="container hero-inner">
+
+    <div class="hero-logo">
+      <span class="hero-logo-mark">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </span>
+      <span class="hero-logo-word">LUMINA <span>PROD</span></span>
+    </div>
+
+    <div class="viewfinder">
+      <span class="corner tl"></span>
+      <span class="corner tr"></span>
+      <span class="corner bl"></span>
+      <span class="corner br"></span>
+
+      <div class="rec-badge">
+        <span class="rec-dot"></span> REC <span class="timecode" id="timecode">00:00:00:00</span>
+      </div>
+
+      <h1>Des vidéos qui <span class="accent-word">arrêtent le scroll.</span></h1>
+      <p class="sub">Format court, montage nerveux, direction artistique soignée. Que tu sois artiste, commerçant ou porteur d'un projet perso, on transforme ton idée en contenu qui capte — sans le prix ni les délais d'une agence.</p>
+
+      <a href="#simulateur" class="btn-primary">
+        Lancer une simulation de prix
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+
+      <div class="hero-scan">
+        <span>3 secondes pour capter l'attention. <strong>On s'occupe du reste.</strong></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="portfolio">
+  <div class="container">
+    <span class="section-tag">// Showreel</span>
+    <h2 class="section-title">Des formats pensés pour chaque écran.</h2>
+    <p class="section-desc">Un aperçu de projets fictifs réalisés en prototype, du format vertical pensé pour les réseaux au 16:9 événementiel.</p>
+
+    <div class="portfolio-grid">
+      <div class="card vertical">
+        <div class="card-visual"><div class="play-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+        <span class="card-watermark">PROTOTYPE LUMINA</span>
+        <span class="card-format">9:16</span>
+        <div class="card-info"><div class="title">Concept Ad — Spéculative Western</div><div class="meta">Format court · Réseaux sociaux</div></div>
+      </div>
+      <div class="card vertical">
+        <div class="card-visual"><div class="play-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+        <span class="card-watermark">PROTOTYPE LUMINA</span>
+        <span class="card-format">9:16</span>
+        <div class="card-info"><div class="title">Clip Musical Local</div><div class="meta">Clip & événementiel</div></div>
+      </div>
+      <div class="card vertical">
+        <div class="card-visual"><div class="play-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+        <span class="card-watermark">PROTOTYPE LUMINA</span>
+        <span class="card-format">9:16</span>
+        <div class="card-info"><div class="title">Portrait d'Artisan — Série Locale</div><div class="meta">Format court · Réseaux sociaux</div></div>
+      </div>
+      <div class="card horizontal">
+        <div class="card-visual"><div class="play-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+        <span class="card-watermark">PROTOTYPE LUMINA</span>
+        <span class="card-format">16:9</span>
+        <div class="card-info"><div class="title">Mariage Élodie & Tom</div><div class="meta">Événementiel · Montage</div></div>
+      </div>
+      <div class="card horizontal">
+        <div class="card-visual"><div class="play-ring"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+        <span class="card-watermark">PROTOTYPE LUMINA</span>
+        <span class="card-format">16:9</span>
+        <div class="card-info"><div class="title">Showcase Atelier Céramique</div><div class="meta">Montage seul</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section philosophy" id="philosophie">
+  <div class="container phil-centered">
+    <span class="section-tag">// Notre philosophie</span>
+    <h2 class="section-title">L'attention se gagne en secondes. Le montage, c'est ce qui la retient.</h2>
+
+    <div class="avatar-placeholder">
+      <span>[ Emplacement Photo<br>de Samy / Logo ]</span>
+    </div>
+
+    <p>On vit dans un monde où tout se joue en trois secondes de scroll. Soit ton contenu percute tout de suite, soit il disparaît. Je m'appelle <strong>Samy Meddahi</strong>, et c'est exactement ce terrain-là que je travaille : un cadrage qui claque, un rythme de montage qui retient, une histoire qui tient en 15 secondes ou en 15 minutes — selon ce que ton projet mérite vraiment. Pas d'agence, pas d'intermédiaire, pas de discours creux : juste quelqu'un qui connaît les codes actuels et qui les met au service de ton budget réel. <span class="note-eth">Seule ligne rouge : je ne travaille pas avec le dropshipping.</span></p>
+  </div>
+</section>
+
+<section class="section" id="simulateur">
+  <div class="container">
+    <span class="section-tag">// Simulateur de prix</span>
+    <h2 class="section-title">Estimez votre projet en 3 questions.</h2>
+    <p class="section-desc">Un prix indicatif, transparent, calculé en temps réel selon vos besoins réels — sans engagement.</p>
+
+    <div class="simulator-wrap">
+      <div class="sim-left">
+
+        <div class="sim-progress">
+          <div class="seg active" data-seg="1"><i></i></div>
+          <div class="seg" data-seg="2"><i></i></div>
+          <div class="seg" data-seg="3"><i></i></div>
+          <div class="seg" data-seg="4"><i></i></div>
+        </div>
+
+        <div class="step active" data-step="1">
+          <span class="step-label">ÉTAPE 01 / 03</span>
+          <h3 class="step-question">Quel type de projet souhaitez-vous réaliser ?</h3>
+          <div class="opt-grid">
+            <button class="opt" data-group="type" data-value="court" data-base="300">
+              <span>Format court réseaux sociaux</span><span class="opt-price">dès 300 €</span>
+            </button>
+            <button class="opt" data-group="type" data-value="event" data-base="450">
+              <span>Clip & événementiel</span><span class="opt-price">dès 450 €</span>
+            </button>
+            <button class="opt" data-group="type" data-value="montage" data-base="320">
+              <span>Montage seul</span><span class="opt-price">dès 320 €</span>
+            </button>
+          </div>
+          <div class="sim-nav">
+            <button class="btn-ghost" id="prev1" disabled>Précédent</button>
+            <button class="btn-solid" id="next1" disabled>Suivant</button>
+          </div>
+        </div>
+
+        <div class="step" data-step="2">
+          <span class="step-label">ÉTAPE 02 / 03</span>
+          <h3 class="step-question">Avez-vous besoin d'un tournage sur place ?</h3>
+          <div class="opt-grid">
+            <button class="opt" data-group="tournage" data-value="oui" data-add="150">
+              <span>Oui, j'ai besoin d'un cadreur</span><span class="opt-price">+150 €</span>
+            </button>
+            <button class="opt" data-group="tournage" data-value="non" data-add="0">
+              <span>Non, je fournis mes propres rushs</span><span class="opt-price">+0 €</span>
+            </button>
+          </div>
+          <div class="sim-nav">
+            <button class="btn-ghost" id="prev2">Précédent</button>
+            <button class="btn-solid" id="next2" disabled>Suivant</button>
+          </div>
+        </div>
+
+        <div class="step" data-step="3">
+          <span class="step-label">ÉTAPE 03 / 03</span>
+          <h3 class="step-question">Combien de vagues de corrections souhaitez-vous ?</h3>
+          <div class="opt-grid">
+            <button class="opt" data-group="corrections" data-value="2" data-add="0">
+              <span>2 vagues incluses</span><span class="opt-price">+0 €</span>
+            </button>
+            <button class="opt" data-group="corrections" data-value="plus" data-add="50">
+              <span>Plus de 2 vagues</span><span class="opt-price">+50 €</span>
+            </button>
+          </div>
+          <div class="sim-nav">
+            <button class="btn-ghost" id="prev3">Précédent</button>
+            <button class="btn-solid" id="next3" disabled>Voir mon estimation</button>
+          </div>
+        </div>
+
+        <div class="step" data-step="4">
+          <span class="step-label">DEMANDE DE DEVIS</span>
+          <h3 class="step-question">Finalisez votre demande</h3>
+          <div class="estimate-recap" id="recapLine" style="margin-bottom:20px;"></div>
+          <form class="contact-form active" id="contactForm" action="https://formspree.io/f/mojoovgg" method="POST" novalidate>
+
+            <!-- Honeypot anti-spam : champ invisible pour les humains, ignoré par Formspree s'il est vide -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="fCompany">Ne pas remplir ce champ</label>
+              <input type="text" id="fCompany" name="_gotcha" tabindex="-1" autocomplete="off">
+            </div>
+
+            <div>
+              <label for="fname">Nom</label>
+              <input type="text" id="fname" name="name" required minlength="2" autocomplete="name" placeholder="Votre nom" aria-describedby="fnameError">
+              <span class="field-error" id="fnameError" role="alert">Merci d'indiquer votre nom (2 caractères minimum).</span>
+            </div>
+            <div>
+              <label for="femail">Email</label>
+              <input type="email" id="femail" name="email" required autocomplete="email" placeholder="vous@exemple.fr" aria-describedby="femailError">
+              <span class="field-error" id="femailError" role="alert">Merci d'indiquer une adresse email valide.</span>
+            </div>
+            <div>
+              <label for="fphone">Téléphone</label>
+              <input type="tel" id="fphone" name="telephone" required autocomplete="tel" placeholder="06 12 34 56 78" aria-describedby="fphoneError">
+              <span class="field-error" id="fphoneError" role="alert">Merci d'indiquer un numéro de téléphone valide.</span>
+            </div>
+            <div>
+              <label for="fdesc">Description du projet</label>
+              <textarea id="fdesc" name="message" required minlength="10" placeholder="Parlez-nous de votre projet en quelques mots…" aria-describedby="fdescError"></textarea>
+              <span class="field-error" id="fdescError" role="alert">Merci de décrire votre projet en quelques mots (10 caractères minimum).</span>
+            </div>
+            <input type="hidden" id="fEstimate" name="estimation">
+            <input type="hidden" id="fRecap" name="recapitulatif">
+
+            <div class="consent-row">
+              <input type="checkbox" id="fConsent" name="consentement" value="oui" required aria-describedby="fConsentError">
+              <label for="fConsent">J'accepte que les informations renseignées ci-dessus (nom, email, téléphone, description du projet) soient utilisées par LUMINA PROD uniquement pour traiter ma demande de devis, conformément à la <a href="#rgpd">politique de confidentialité</a>.</label>
+            </div>
+            <span class="field-error" id="fConsentError" role="alert">Merci de cocher cette case pour pouvoir envoyer votre demande.</span>
+
+            <div class="form-error" id="formError" role="alert" aria-live="polite">Une erreur est survenue lors de l'envoi de votre demande. Merci de réessayer, ou de nous contacter directement via les coordonnées en bas de page.</div>
+            <div class="sim-nav" style="margin-top:4px;">
+              <button type="button" class="btn-ghost" id="prev4">Précédent</button>
+              <button type="submit" class="btn-solid" id="submitBtn">Envoyer ma demande de devis</button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+
+      <div class="sim-right">
+        <div class="price-display">
+          <div class="price-eyebrow">ESTIMATION EN TEMPS RÉEL</div>
+          <div class="price-value" id="priceValue" aria-live="polite">— €</div>
+          <div class="price-range">Fourchette indicative : 300 € — 650 €</div>
+          <div class="price-reassure">🤝 C'est une estimation transparente : ici, pas de frais cachés, on s'adapte à la réalité de votre projet.</div>
+        </div>
+        <div class="deposit-note">
+          ⚠️ Note importante : aucun projet ne démarre sans la signature d'un devis et le versement d'un acompte obligatoire de 30&nbsp;% à 40&nbsp;%. La livraison finale s'effectue après paiement du solde.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer id="contact">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="logo"><span class="dot"></span>LUMINA PROD</div>
+        <p>Production audiovisuelle pour particuliers, artistes et créateurs indépendants. Tournage, montage, direction artistique.</p>
+      </div>
+      <div>
+        <h4>Mentions légales</h4>
+        <ul class="legal-list">
+          <li>LUMINA PROD — Samy Meddahi</li>
+          <li>[Adresse du siège social - En cours d'immatriculation]</li>
+          <li>SIRET : en cours d'immatriculation</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul class="legal-list">
+          <li><span class="js-email" data-user="Samymeddahi59" data-domain="outlook.fr">Samymeddahi59 [at] outlook.fr</span></li>
+          <li>07 57 63 19 82</li>
+          <li><a href="#simulateur" style="color:var(--accent-2);">Demander un devis →</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rgpd-box" id="rgpd">
+      <strong>Protection de vos données (RGPD)</strong><br>
+      <strong>Quelles données sont collectées :</strong> nom, adresse email, numéro de téléphone et description de votre projet, renseignés volontairement via le formulaire de devis.<br>
+      <strong>Pourquoi :</strong> ces informations sont utilisées exclusivement par LUMINA PROD (Samy Meddahi) pour répondre à votre demande de devis et échanger avec vous sur votre projet. Elles ne sont jamais vendues ni cédées à des tiers, et ne servent à aucune prospection commerciale non sollicitée.<br>
+      <strong>Comment :</strong> les demandes sont transmises via le prestataire Formspree, qui achemine le message par email ; aucune base de données clients n'est constituée sur ce site.<br>
+      <strong>Durée de conservation :</strong> les données sont conservées le temps nécessaire au traitement de votre demande et à la relation commerciale qui pourrait en découler, puis supprimées dans un délai maximum de 24 mois sans échange.<br>
+      <strong>Vos droits :</strong> conformément au RGPD, vous pouvez à tout moment demander l'accès, la rectification ou la suppression de vos données en écrivant à l'adresse indiquée ci-contre.
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 LUMINA PROD — Samy Meddahi.</span>
+      <span>Fait avec soin, quelque part entre deux tournages.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ---------------------------------------------------------------
+  // Fond fluide interactif — dégradé façon Instagram (violet / rose /
+  // orange) qui ondule doucement et réagit au mouvement de la souris.
+  // Léger canvas 2D, sans dépendance externe.
+  // ---------------------------------------------------------------
+  (function(){
+    const canvas = document.getElementById('fluidCanvas');
+    const ctx = canvas.getContext('2d');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize(){
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * DPR;
+      canvas.height = H * DPR;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Blobs colorés ancrés à des zones de l'écran, qui dérivent lentement
+    // et se laissent attirer vers la souris comme un fluide visqueux.
+    const palette = ['#833ab4', '#e1306c', '#c13584', '#f77737', '#fcaf45'];
+    const blobCount = 5;
+    const blobs = Array.from({ length: blobCount }, (_, i) => ({
+      anchorX: Math.random(),
+      anchorY: Math.random(),
+      x: 0, y: 0,
+      vx: 0, vy: 0,
+      r: 0.28 + Math.random() * 0.16,
+      color: palette[i % palette.length],
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.15 + Math.random() * 0.1
+    }));
+    blobs.forEach(b => { b.x = b.anchorX * (window.innerWidth||1); b.y = b.anchorY * (window.innerHeight||1); });
+
+    // Souris : position réelle + position "molle" qui suit avec un léger retard,
+    // ce qui crée la sensation d'onde/ondulation fluide.
+    const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false };
+    const softMouse = { x: mouse.x, y: mouse.y };
+
+    // Petites ondes (ripples) émises pendant le déplacement de la souris.
+    const ripples = [];
+    let lastRippleAt = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+      const now = performance.now();
+      if(!reduceMotion && now - lastRippleAt > 90){
+        ripples.push({ x: e.clientX, y: e.clientY, r: 0, alpha: 0.35 });
+        lastRippleAt = now;
+        if(ripples.length > 14) ripples.shift();
+      }
+    }, { passive: true });
+
+    window.addEventListener('mouseleave', () => { mouse.active = false; });
+
+    let t = 0;
+
+    function drawFrame(){
+      t += 0.008;
+
+      // Traînée douce : on repeint un voile semi-transparent plutôt que d'effacer,
+      // ce qui donne un effet de fumée / fluide qui se dissipe.
+      ctx.fillStyle = 'rgba(17,11,24,0.22)';
+      ctx.fillRect(0, 0, W, H);
+
+      // La position "molle" de la souris rattrape doucement la vraie position :
+      // c'est ce décalage qui crée l'ondulation au déplacement.
+      softMouse.x += (mouse.x - softMouse.x) * 0.05;
+      softMouse.y += (mouse.y - softMouse.y) * 0.05;
+
+      ctx.globalCompositeOperation = 'screen';
+
+      blobs.forEach((b, i) => {
+        // Dérive organique lente (le "fluide" au repos).
+        const driftX = Math.cos(t * b.speed + b.phase) * 0.06;
+        const driftY = Math.sin(t * b.speed * 1.3 + b.phase) * 0.06;
+        const anchorPxX = (b.anchorX + driftX) * W;
+        const anchorPxY = (b.anchorY + driftY) * H;
+
+        // Attraction plus ou moins forte vers la souris selon le blob,
+        // pour un mouvement en vagues décalées plutôt qu'un bloc rigide.
+        const pull = mouse.active ? 0.16 + (i % 3) * 0.05 : 0.03;
+        const targetX = anchorPxX + (softMouse.x - anchorPxX) * pull;
+        const targetY = anchorPxY + (softMouse.y - anchorPxY) * pull;
+
+        b.vx += (targetX - b.x) * 0.02;
+        b.vy += (targetY - b.y) * 0.02;
+        b.vx *= 0.9; b.vy *= 0.9;
+        b.x += b.vx; b.y += b.vy;
+
+        const radius = b.r * Math.max(W, H);
+        const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, radius);
+        grad.addColorStop(0, b.color + '55');
+        grad.addColorStop(1, b.color + '00');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Ondes concentriques qui naissent au passage de la souris et s'estompent.
+      for(let i = ripples.length - 1; i >= 0; i--){
+        const rip = ripples[i];
+        rip.r += 2.2;
+        rip.alpha *= 0.965;
+        if(rip.alpha < 0.01){ ripples.splice(i, 1); continue; }
+        ctx.strokeStyle = `rgba(255,255,255,${rip.alpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(rip.x, rip.y, rip.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    if(reduceMotion){
+      // Une seule frame statique et discrète, sans boucle d'animation.
+      blobs.forEach(b => { b.x = b.anchorX * W; b.y = b.anchorY * H; });
+      drawFrame();
+    } else {
+      (function loop(){ drawFrame(); requestAnimationFrame(loop); })();
+    }
+  })();
+</script>
+
+<div class="toast" id="toast">
+  <div class="tick"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <span id="toastText">Demande envoyée !</span>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // Reconstruction de l'adresse email à partir de morceaux séparés,
+  // pour limiter la récupération automatique par de simples robots
+  // qui analysent le HTML brut à la recherche d'adresses en clair.
+  document.querySelectorAll('.js-email').forEach(el => {
+    const user = el.dataset.user;
+    const domain = el.dataset.domain;
+    if(user && domain){ el.textContent = `${user}@${domain}`; }
+  });
+
+  const nav = document.getElementById('siteNav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 40);
+  });
+
+  const tc = document.getElementById('timecode');
+  let frame = 0;
+  setInterval(() => {
+    frame++;
+    let f = frame % 24;
+    let totalSec = Math.floor(frame / 24);
+    let s = totalSec % 60;
+    let m = Math.floor(totalSec / 60) % 60;
+    let h = Math.floor(totalSec / 3600);
+    const pad = n => String(n).padStart(2,'0');
+    tc.textContent = `${pad(h)}:${pad(m)}:${pad(s)}:${pad(f)}`;
+  }, 1000/24);
+
+  const state = { type:null, base:0, tournage:null, add1:0, corrections:null, add2:0 };
+  let currentStep = 1;
+  let step4RenderedAt = Date.now();
+
+  const steps = document.querySelectorAll('.step');
+  const segs = document.querySelectorAll('.sim-progress .seg');
+  const priceValue = document.getElementById('priceValue');
+
+  function clampPrice(v){ return Math.max(300, Math.min(650, v)); }
+
+  function updatePrice(){
+    if(state.base === 0){ priceValue.textContent = '— €'; return; }
+    const total = clampPrice(state.base + state.add1 + state.add2);
+    priceValue.textContent = total + ' €';
+    priceValue.style.transform = 'scale(1.06)';
+    setTimeout(() => priceValue.style.transform = 'scale(1)', 180);
+    return total;
+  }
+
+  function goToStep(n){
+    steps.forEach(s => s.classList.toggle('active', Number(s.dataset.step) === n));
+    segs.forEach(seg => {
+      const idx = Number(seg.dataset.seg);
+      seg.classList.toggle('done', idx < n);
+      seg.classList.toggle('active', idx === n);
+    });
+    currentStep = n;
+    if(n === 4){
+      const total = clampPrice(state.base + state.add1 + state.add2);
+      const typeLabels = { court:'Format court réseaux sociaux', event:'Clip & événementiel', montage:'Montage seul' };
+      const tournageLabel = state.type === 'montage' ? 'Montage à partir de vos rushs' : (state.tournage === 'oui' ? 'Tournage sur place' : 'Rushs fournis');
+      const recapText = `Récapitulatif : ${typeLabels[state.type]} · ${tournageLabel} · ${state.corrections === 'plus' ? 'Plus de 2 corrections' : '2 corrections incluses'} → Estimation : ${total} €`;
+      document.getElementById('recapLine').textContent = recapText;
+
+      // Renseigne les champs cachés destinés à Formspree avec l'estimation et le récapitulatif
+      document.getElementById('fEstimate').value = `Estimation : ${total} €`;
+      document.getElementById('fRecap').value = recapText;
+
+      // Repère l'instant d'affichage du récapitulatif, utilisé comme signal anti-robot
+      step4RenderedAt = Date.now();
+    }
+  }
+
+  document.querySelectorAll('.opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const group = btn.dataset.group;
+      document.querySelectorAll(`.opt[data-group="${group}"]`).forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+
+      if(group === 'type'){
+        state.type = btn.dataset.value;
+        state.base = Number(btn.dataset.base);
+        document.getElementById('next1').disabled = false;
+        // "Montage seul" n'implique pas de tournage : on réinitialise ce choix
+        // au cas où l'utilisateur reviendrait en arrière après l'avoir renseigné.
+        if(state.type === 'montage'){
+          state.tournage = null;
+          state.add1 = 0;
+          document.querySelectorAll('.opt[data-group="tournage"]').forEach(b => b.classList.remove('selected'));
+          document.getElementById('next2').disabled = true;
+        }
+      }
+      if(group === 'tournage'){
+        state.tournage = btn.dataset.value;
+        state.add1 = Number(btn.dataset.add);
+        document.getElementById('next2').disabled = false;
+      }
+      if(group === 'corrections'){
+        state.corrections = btn.dataset.value;
+        state.add2 = Number(btn.dataset.add);
+        document.getElementById('next3').disabled = false;
+      }
+      updatePrice();
+    });
+  });
+
+  document.getElementById('next1').addEventListener('click', () => {
+    // Si l'utilisateur a choisi "Montage seul", pas besoin de demander un tournage :
+    // on saute directement à l'étape des corrections.
+    goToStep(state.type === 'montage' ? 3 : 2);
+  });
+  document.getElementById('prev2').addEventListener('click', () => goToStep(1));
+  document.getElementById('next2').addEventListener('click', () => goToStep(3));
+  document.getElementById('prev3').addEventListener('click', () => {
+    goToStep(state.type === 'montage' ? 1 : 2);
+  });
+  document.getElementById('next3').addEventListener('click', () => goToStep(4));
+  document.getElementById('prev4').addEventListener('click', () => goToStep(3));
+
+  const toast = document.getElementById('toast');
+  const toastText = document.getElementById('toastText');
+
+  const contactForm = document.getElementById('contactForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const formError = document.getElementById('formError');
+
+  function resetSimulator(){
+    state.type = null; state.base = 0;
+    state.tournage = null; state.add1 = 0;
+    state.corrections = null; state.add2 = 0;
+    document.querySelectorAll('.opt.selected').forEach(b => b.classList.remove('selected'));
+    document.getElementById('next1').disabled = true;
+    document.getElementById('next2').disabled = true;
+    document.getElementById('next3').disabled = true;
+    priceValue.textContent = '— €';
+    goToStep(1);
+  }
+
+  // Validation "propre" des champs : chaque règle est vérifiée séparément,
+  // le message d'erreur associé n'est affiché que si besoin, et le focus
+  // est renvoyé sur le premier champ invalide pour l'accessibilité clavier.
+  function showFieldError(input, errorEl, message){
+    input.setAttribute('aria-invalid', 'true');
+    if(message){ errorEl.textContent = message; }
+    errorEl.classList.add('show');
+  }
+  function clearFieldError(input, errorEl){
+    input.removeAttribute('aria-invalid');
+    errorEl.classList.remove('show');
+  }
+
+  function validateForm(){
+    let firstInvalid = null;
+    const fields = [
+      {
+        input: document.getElementById('fname'),
+        error: document.getElementById('fnameError'),
+        test: v => v.trim().length >= 2
+      },
+      {
+        input: document.getElementById('femail'),
+        error: document.getElementById('femailError'),
+        test: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+      },
+      {
+        input: document.getElementById('fphone'),
+        error: document.getElementById('fphoneError'),
+        test: v => /^[+]?[0-9\s().-]{8,20}$/.test(v.trim())
+      },
+      {
+        input: document.getElementById('fdesc'),
+        error: document.getElementById('fdescError'),
+        test: v => v.trim().length >= 10
+      }
+    ];
+
+    fields.forEach(f => {
+      if(f.test(f.input.value)){
+        clearFieldError(f.input, f.error);
+      } else {
+        showFieldError(f.input, f.error);
+        if(!firstInvalid){ firstInvalid = f.input; }
+      }
+    });
+
+    const consent = document.getElementById('fConsent');
+    const consentError = document.getElementById('fConsentError');
+    if(consent.checked){
+      consentError.classList.remove('show');
+    } else {
+      consentError.classList.add('show');
+      if(!firstInvalid){ firstInvalid = consent; }
+    }
+
+    return firstInvalid;
+  }
+
+  contactForm.addEventListener('submit', async function(e){
+    e.preventDefault(); // Empêche le rechargement de la page
+
+    const form = this;
+    formError.classList.remove('show');
+
+    // Validation propre de tous les champs avant tout envoi
+    const firstInvalid = validateForm();
+    if(firstInvalid){
+      firstInvalid.focus();
+      return;
+    }
+
+    // Honeypot : un champ invisible pour les humains, mais que certains robots
+    // remplissent automatiquement. S'il contient une valeur, on n'envoie rien
+    // à Formspree, sans donner d'indice au robot que sa soumission a échoué.
+    const honeypot = document.getElementById('fCompany');
+    // Signal temporel : une vraie personne ne peut pas remplir 4 champs et cocher
+    // une case en moins de 2 secondes après l'affichage du récapitulatif.
+    const submittedTooFast = (Date.now() - step4RenderedAt) < 2000;
+
+    if(honeypot.value.trim() !== '' || submittedTooFast){
+      toastText.textContent = `Merci ! Votre demande a bien été envoyée. Nous revenons vers vous rapidement.`;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 4200);
+      form.reset();
+      resetSimulator();
+      return;
+    }
+
+    // Masque un éventuel message d'erreur précédent et passe le bouton en état "envoi..."
+    submitBtn.disabled = true;
+    const originalBtnText = submitBtn.innerHTML;
+    submitBtn.innerHTML = "Envoi en cours...";
+
+    // Récupération automatique de tous les champs du formulaire (name, email, message, etc.)
+    const formData = new FormData(form);
+
+    // Le prix et le récap sont déjà à jour dans les champs cachés #fEstimate / #fRecap
+    // (remplis par goToStep(4) juste avant l'affichage de ce formulaire),
+    // donc formData les contient déjà via leurs attributs name="estimation" / name="recapitulatif".
+
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if(response.ok){
+        // Succès : toast de confirmation existant, formulaire vidé, simulateur remis à l'étape 1
+        toastText.textContent = `Merci ! Votre demande a bien été envoyée. Nous revenons vers vous rapidement.`;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 4200);
+
+        form.reset();
+        resetSimulator();
+      } else {
+        throw new Error('Réponse Formspree incorrecte');
+      }
+    } catch (error) {
+      console.error("Erreur détaillée lors de l'envoi :", error);
+      formError.classList.add('show');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = originalBtnText;
+    }
+  });
+
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => {
+      toastText.textContent = 'Aperçu vidéo — prototype de démonstration.';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
